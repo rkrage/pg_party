@@ -131,6 +131,11 @@ RSpec.describe PgParty::Adapter::PostgreSQLMethods do
       expect(decorator).to receive(:detach_partition).with(:parent, :child)
       subject
     end
+
+    it "forwards the concurrent option" do
+      expect(decorator).to receive(:detach_partition).with(:parent, :child, concurrently: true)
+      adapter.detach_partition(:parent, :child, concurrently: true)
+    end
   end
 
   describe "#parent_for_table_name" do
