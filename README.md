@@ -424,6 +424,21 @@ class DetachPartition < ActiveRecord::Migration[5.1]
 end
 ```
 
+On PostgreSQL 14 or later, pass `concurrently: true` to detach a partition
+without blocking reads of the parent table. PostgreSQL does not allow this
+form inside a transaction or when the parent has a default partition.
+Use a separate migration with the transaction disabled:
+
+```ruby
+class DetachPartitionConcurrently < ActiveRecord::Migration[7.2]
+  disable_ddl_transaction!
+
+  def up
+    detach_partition :parent_table, :child_table, concurrently: true
+  end
+end
+```
+
 #### Safely cascading `add_index` commands
 Postgres 11+ will automatically cascade CREATE INDEX operations to partitions and subpartitions, however
 CREATE INDEX CONCURRENTLY is not supported, meaning table locks will be taken on each table while the new index is built.

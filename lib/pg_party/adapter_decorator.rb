@@ -100,10 +100,17 @@ module PgParty
       PgParty.cache.clear!
     end
 
-    def detach_partition(parent_table_name, child_table_name)
+    def detach_partition(parent_table_name, child_table_name, concurrently: false)
+      if concurrently
+        raise NotImplementedError, 'Concurrent detach requires Postgres 14 or higher' if postgres_major_version < 14
+        if open_transactions > 0
+          raise ArgumentError, 'Concurrent detach cannot run in a transaction. Use disable_ddl_transaction! in a separate migration.'
+        end
+      end
+
       execute(<<-SQL)
         ALTER TABLE #{quote_table_name(parent_table_name)}
-        DETACH PARTITION #{quote_table_name(child_table_name)}
+        DETACH PARTITION #{quote_table_name(child_table_name)}#{' CONCURRENTLY' if concurrently}
       SQL
 
       PgParty.cache.clear!
